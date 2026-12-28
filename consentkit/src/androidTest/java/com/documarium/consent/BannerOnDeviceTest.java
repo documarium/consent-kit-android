@@ -12,6 +12,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withTagValue;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -329,8 +330,10 @@ public final class BannerOnDeviceTest {
     @Test
     @SdkSuppress(minSdkVersion = 33)
     public void anArabicPhoneShowsTheBanner() throws Exception {
-        String locales = "cmd locale set-app-locales " + app.getPackageName() + " --locales ";
-        shell(locales + "ar-EG");
+        String own = app.getResources().getConfiguration().getLocales().toLanguageTags();
+        // With nothing after it, --locales gives the app the phone's own language again.
+        String locales = "cmd locale set-app-locales " + app.getPackageName() + " --locales";
+        shell(locales + " ar-EG");
         try {
             long until = SystemClock.uptimeMillis() + APPEARS_MS;
             while (!"ar".equals(app.getResources().getConfiguration().getLocales().get(0)
@@ -341,6 +344,8 @@ public final class BannerOnDeviceTest {
             keep("answer-eu");
             try (ActivityScenario<HostActivity> s = ActivityScenario.launch(HostActivity.class)) {
                 show(s);
+                s.onActivity(activity -> assertEquals(View.LAYOUT_DIRECTION_RTL,
+                        activity.getResources().getConfiguration().getLayoutDirection()));
                 picture("arabic");
                 onView(withText("Reject all")).check(matches(isCompletelyDisplayed()));
                 onView(withText("Accept all")).check(matches(isCompletelyDisplayed()))
@@ -348,7 +353,13 @@ public final class BannerOnDeviceTest {
                 assertTrue(ConsentKit.isAllowed(Purpose.ANALYTICS));
             }
         } finally {
-            shell(locales + "\"\"");
+            shell(locales);
+            long until = SystemClock.uptimeMillis() + APPEARS_MS;
+            while (!own.equals(app.getResources().getConfiguration().getLocales()
+                    .toLanguageTags())) {
+                assertTrue("the app kept its Arabic", SystemClock.uptimeMillis() < until);
+                SystemClock.sleep(100);
+            }
         }
     }
 
