@@ -24,8 +24,8 @@ dependencies {
 ```
 
 A starting file at `src/main/assets/consent-start.json` is what a first launch without a connection
-shows. The Apps page does not offer that file yet. Without it, such a launch shows nothing and
-allows nothing.
+shows. Download it on your Apps page, under *For your developer*, and again before each release of
+your app. Without it, such a launch shows nothing and allows nothing.
 
 ## Use it
 
