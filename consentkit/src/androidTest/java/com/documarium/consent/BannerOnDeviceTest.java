@@ -274,6 +274,11 @@ public final class BannerOnDeviceTest {
             assertFalse(ConsentKit.isAllowed(Purpose.MARKETING));
             // Again with a choice kept, so the accessibility checks see the consent ID line.
             s.onActivity(ConsentKit::openChoices);
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            SystemClock.sleep(600);
+            // It opens at its title, not scrolled to the consent ID.
+            s.onActivity(activity ->
+                    assertEquals(0, ConsentKit.screens().current().card().getScrollY()));
             onView(withTagValue(is((Object) "consent-id"))).inRoot(isDialog())
                     .perform(scrollTo(), click());
         }
