@@ -111,7 +111,7 @@ def main(check):
         '',
         '    /** The sha256 of the parity file, sent with each record. */',
         '    public static final String PARITY_HASH = "%s";' % hashlib.sha256(raw).hexdigest(),
-        '    /** Some words or looks are not approved yet: a release of this library refuses. */',
+        '    /** Whether a word or look still awaits approval; a release refuses while true. */',
         '    public static final boolean AWAITING_OWNER = %s;' % ('true' if awaiting else 'false'),
         '    public static final int MIN_TAP = %d;' % parity['platform']['android']['minTap'],
         '',
