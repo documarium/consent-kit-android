@@ -196,6 +196,22 @@ public final class ScreenTest {
         }
     }
 
+    // Android 8 gives a new window a first focus even under a finger; later versions do not.
+    @Test
+    @org.robolectric.annotation.Config(sdk = 26)
+    public void theChoicesWindow_opensAtItsTitle_alsoOnceThereIsAConsentId() throws Exception {
+        Activity a = start("answer-eu");
+        ConsentKit.openChoices(a);
+        idle();
+        ConsentKit.screens().current().findViewWithTag("save").performClick();
+        idle();
+        ConsentKit.openChoices(a);
+        idle();
+        CardHost window = ConsentKit.screens().current();
+        assertNotNull(window.findViewWithTag("consent-id"));
+        assertTrue(window.findViewWithTag("title").isFocused());
+    }
+
     @After
     public void forget() {
         ConsentKit.reset();

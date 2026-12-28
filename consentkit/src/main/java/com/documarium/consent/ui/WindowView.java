@@ -43,6 +43,9 @@ public final class WindowView {
                     TextView title = text(context, ui, m.title, Look.TITLE_SIZE, Look.TITLE_WEIGHT);
                     Ui.leading(title, Look.TITLE_LEADING);
                     title.setTag("title");
+                    // The window's first focus. Without it the consent ID, which can be selected and
+                    // so takes focus, scrolls the window to its foot as it opens.
+                    title.setFocusableInTouchMode(true);
                     if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
                     top.addView(title, ui.rtl ? top.getChildCount() : 0, new LinearLayout.LayoutParams(0,
                             LinearLayout.LayoutParams.WRAP_CONTENT, 1));
