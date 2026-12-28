@@ -43,6 +43,11 @@ jobs:
             test "$(cat "$f.sha256")" = "$(sha256sum "$f" | cut -d' ' -f1)"
             files+=("$f" "$f.sha256")
           done
-          gh release create "$TAG" "${files[@]}" --verify-tag \
-            --title "$TAG (early version)" \
-            --notes "Early version. Tested on simulated phones only: no real phone, and nobody has listened to it with a screen reader."
+          # A release published by hand already exists. A file it holds is never replaced.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}"
+          else
+            gh release create "$TAG" "${files[@]}" --verify-tag \
+              --title "$TAG (early version)" \
+              --notes "Early version. Tested on simulated phones only: no real phone, and nobody has listened to it with a screen reader."
+          fi
