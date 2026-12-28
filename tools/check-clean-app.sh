@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # An empty app that names the kit's files and nothing else of ours must build, debug and release.
+# tools/check-clean-app.sh            takes the files this checkout builds
+# tools/check-clean-app.sh <address>  takes the released files from that address
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-"$root/gradlew" -p "$root" -q :consentkit:publishReleasePublicationToFilesRepository \
-    -Pconsentkit.allowAwaitingOwner=ci
+address=${1:-}
+if [ -z "$address" ]; then
+    "$root/gradlew" -p "$root" -q :consentkit:publishReleasePublicationToFilesRepository \
+        -Pconsentkit.allowAwaitingOwner=ci
+    address=$root/consentkit/build/maven
+fi
 version=$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' \
     "$root/consentkit/src/main/java/com/documarium/consent/ConsentKit.java")
 app=$(mktemp -d)
@@ -14,7 +20,7 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
 dependencyResolutionManagement {
     repositories {
         exclusiveContent {
-            forRepository { maven { url = uri('$root/consentkit/build/maven') } }
+            forRepository { maven { url = uri('$address') } }
             filter { includeGroup 'com.documarium' }
         }
         google()
@@ -53,5 +59,5 @@ public final class Uses {
 }
 END
 [ -f "$root/local.properties" ] && cp "$root/local.properties" "$app/"
-"$root/gradlew" -p "$app" -q assembleDebug assembleRelease
+"$root/gradlew" -p "$app" -q ${1:+--refresh-dependencies} assembleDebug assembleRelease
 echo "ok: a clean app builds with com.documarium:consent:$version"

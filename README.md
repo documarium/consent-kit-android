@@ -1,7 +1,7 @@
 # Privacy choices banner for Android
 
 An **early version**. It has been tested on simulated phones only: no real phone, and nobody has
-listened to it with a screen reader. It is not released yet, so the address below does not answer yet.
+listened to it with a screen reader. Version `0.1.0` is the first one.
 
 A native screen that asks your app's users what they allow, drawn from the settings on your Apps page
 in Documarium. Android 8 and later. No web view, no library beyond the platform, no device ID.
@@ -23,8 +23,8 @@ dependencies {
 }
 ```
 
-Download the starting file from your Apps page and put it at `src/main/assets/consent-start.json`.
-It is what a first launch without a connection shows. Without it, such a launch shows nothing and
+A starting file at `src/main/assets/consent-start.json` is what a first launch without a connection
+shows. The Apps page does not offer that file yet. Without it, such a launch shows nothing and
 allows nothing.
 
 ## Use it

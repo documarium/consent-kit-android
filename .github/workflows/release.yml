@@ -1,0 +1,37 @@
+name: Release
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: The tag is the kit's version
+        run: |
+          version=$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' \
+            consentkit/src/main/java/com/documarium/consent/ConsentKit.java)
+          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, kit $version"; exit 1; }
+      - name: Build the files
+        run: ./gradlew :consentkit:publishReleasePublicationToFilesRepository
+      - name: Attach them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "consentkit/build/maven/com/documarium/consent/$GITHUB_REF_NAME"
+          base="consent-$GITHUB_REF_NAME"
+          files=()
+          for f in "$base.aar" "$base.pom" "$base.module" "$base-sources.jar"; do
+            test "$(cat "$f.sha256")" = "$(sha256sum "$f" | cut -d' ' -f1)"
+            files+=("$f" "$f.sha256")
+          done
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag \
+            --title "$GITHUB_REF_NAME (early version)" \
+            --notes "Early version. Tested on simulated phones only: no real phone, and nobody has listened to it with a screen reader."
