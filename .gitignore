@@ -1,0 +1,8 @@
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+emulator.log
+phone-tests.txt
+pictures/

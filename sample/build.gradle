@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.documarium.consent.sample'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.documarium.consent.sample'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    // "plain" is the kit alone. "services" adds the services and the ready lines for each.
+    flavorDimensions 'services'
+    productFlavors {
+        plain { dimension 'services' }
+        services { dimension 'services' }
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
+    lint {
+        disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion', 'OldTargetApi'
+    }
+}
+
+// -PnewestServices builds against each service's newest release, so that a name a service changes
+// stops the build. Without it the versions are the ones below.
+def newest = project.hasProperty('newestServices')
+def of = { String module, String tested -> "${module}:${newest ? '+' : tested}" }
+
+if (newest) {
+    configurations.configureEach {
+        resolutionStrategy.componentSelection.all {
+            // Only the services named below; what they depend on stays as they ask.
+            def named = ['com.appsflyer', 'com.google.firebase', 'com.facebook.android',
+                         'com.adjust.sdk', 'io.sentry']
+            if (named.contains(candidate.group) && candidate.version ==~ /(?i).*(alpha|beta|[-.]rc|-m\d|eap|snapshot).*/) reject('not a release')
+        }
+    }
+}
+
+dependencies {
+    implementation project(':consentkit')
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+
+    servicesImplementation of('com.appsflyer:af-android-sdk', '7.0.4')
+    servicesImplementation platform(of('com.google.firebase:firebase-bom', '35.3.0'))
+    servicesImplementation 'com.google.firebase:firebase-analytics'
+    servicesImplementation 'com.google.firebase:firebase-crashlytics'
+    servicesImplementation of('com.facebook.android:facebook-core', '19.1.0')
+    servicesImplementation of('com.adjust.sdk:adjust-android', '5.9.0')
+    servicesImplementation of('io.sentry:sentry-android-core', '8.69.1')
+}

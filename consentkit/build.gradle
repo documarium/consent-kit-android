@@ -1,0 +1,103 @@
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+}
+
+// Words and looks still awaiting approval must not reach a release.
+def awaitingOwner = file('src/main/java/com/documarium/consent/ui/Look.java').text
+        .contains('AWAITING_OWNER = true')
+// For CI alone, which builds and lints the release variant without publishing it.
+def allowAwaiting = providers.gradleProperty('consentkit.allowAwaitingOwner').orNull == 'ci'
+
+def kitVersion = (file('src/main/java/com/documarium/consent/ConsentKit.java').text
+        =~ /VERSION = "([0-9]+\.[0-9]+\.[0-9]+)"/)[0][1]
+
+android {
+    namespace 'com.documarium.consent'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    testOptions {
+        // Without it the test app takes minSdk as its target, and Android 15 and later put a
+        // dialog about an old target over it, which keeps the focus.
+        targetSdk 36
+        unitTests {
+            includeAndroidResources = true
+        }
+    }
+
+    lint {
+        warningsAsErrors true
+        abortOnError true
+        disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion', 'OldTargetApi'
+    }
+
+    publishing {
+        singleVariant('release') {
+            withSourcesJar()
+        }
+    }
+}
+
+dependencies {
+    // No runtime dependency: the platform only.
+    lintPublish project(':lint')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20251224'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation 'androidx.test:core:1.7.0'
+    androidTestImplementation 'androidx.test:core:1.7.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-accessibility:3.7.0'
+}
+
+publishing {
+    publications {
+        release(MavenPublication) {
+            groupId = 'com.documarium'
+            artifactId = 'consent'
+            version = kitVersion
+            afterEvaluate { from components.release }
+            pom {
+                name = 'Privacy choices banner for Android'
+                description = 'A native privacy choices banner, drawn from your own settings.'
+                url = 'https://github.com/documarium/consent-kit-android'
+                licenses {
+                    license {
+                        name = 'Apache-2.0'
+                        url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'
+                    }
+                }
+                scm { url = 'https://github.com/documarium/consent-kit-android' }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'files'
+            url = layout.buildDirectory.dir('maven')
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (awaitingOwner && !allowAwaiting
+            && (task.name == 'preReleaseBuild' || task.name.startsWith('publish'))) {
+        task.doFirst {
+            throw new GradleException('This kit holds words or looks that still await approval: '
+                    + 'no release can be built from it.')
+        }
+    }
+}
