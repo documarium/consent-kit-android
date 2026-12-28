@@ -26,6 +26,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.espresso.accessibility.AccessibilityChecks;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
@@ -320,6 +321,34 @@ public final class BannerOnDeviceTest {
                 assertTrue("card ends at " + (at[1] + card.getHeight()) + " of " + decor.getHeight()
                         + ", bar " + bar, at[1] + card.getHeight() <= decor.getHeight() - bar);
             });
+        }
+    }
+
+    /** No right-to-left language is among the words yet, so an Arabic phone reads English. One
+     *  app's language can be set from a test only from Android 13 on. */
+    @Test
+    @SdkSuppress(minSdkVersion = 33)
+    public void anArabicPhoneShowsTheBanner() throws Exception {
+        String locales = "cmd locale set-app-locales " + app.getPackageName() + " --locales ";
+        shell(locales + "ar-EG");
+        try {
+            long until = SystemClock.uptimeMillis() + APPEARS_MS;
+            while (!"ar".equals(app.getResources().getConfiguration().getLocales().get(0)
+                    .getLanguage())) {
+                assertTrue("the phone never turned Arabic", SystemClock.uptimeMillis() < until);
+                SystemClock.sleep(100);
+            }
+            keep("answer-eu");
+            try (ActivityScenario<HostActivity> s = ActivityScenario.launch(HostActivity.class)) {
+                show(s);
+                picture("arabic");
+                onView(withText("Reject all")).check(matches(isCompletelyDisplayed()));
+                onView(withText("Accept all")).check(matches(isCompletelyDisplayed()))
+                        .perform(click());
+                assertTrue(ConsentKit.isAllowed(Purpose.ANALYTICS));
+            }
+        } finally {
+            shell(locales + "\"\"");
         }
     }
 
