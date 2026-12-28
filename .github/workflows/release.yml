@@ -2,14 +2,25 @@ name: Release
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
+  # By hand, to build a tag again with this file as it is on the branch it is started from.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to build, such as 0.1.0.
+        required: true
+        type: string
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,20 +29,20 @@ jobs:
         run: |
           version=$(sed -n 's/.*VERSION = "\([0-9.]*\)".*/\1/p' \
             consentkit/src/main/java/com/documarium/consent/ConsentKit.java)
-          test "$GITHUB_REF_NAME" = "$version" || { echo "tag $GITHUB_REF_NAME, kit $version"; exit 1; }
+          test "$TAG" = "$version" || { echo "tag $TAG, kit $version"; exit 1; }
       - name: Build the files
         run: ./gradlew :consentkit:publishReleasePublicationToFilesRepository
       - name: Attach them to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd "consentkit/build/maven/com/documarium/consent/$GITHUB_REF_NAME"
-          base="consent-$GITHUB_REF_NAME"
+          cd "consentkit/build/maven/com/documarium/consent/$TAG"
+          base="consent-$TAG"
           files=()
           for f in "$base.aar" "$base.pom" "$base.module" "$base-sources.jar"; do
             test "$(cat "$f.sha256")" = "$(sha256sum "$f" | cut -d' ' -f1)"
             files+=("$f" "$f.sha256")
           done
-          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag \
-            --title "$GITHUB_REF_NAME (early version)" \
+          gh release create "$TAG" "${files[@]}" --verify-tag \
+            --title "$TAG (early version)" \
             --notes "Early version. Tested on simulated phones only: no real phone, and nobody has listened to it with a screen reader."

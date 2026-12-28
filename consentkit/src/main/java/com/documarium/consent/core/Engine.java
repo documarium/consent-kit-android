@@ -135,7 +135,7 @@ public final class Engine {
         load();
         if (current() == null && host.startingFile() == null && host.trialCopy()) {
             host.log("No starting file: on a first launch without a connection nothing is shown "
-                    + "and nothing is allowed. Download it from the Apps page and add it.");
+                    + "and nothing is allowed. A consent-start.json asset in your app covers that.");
         }
         refresh(false);
         flush();
