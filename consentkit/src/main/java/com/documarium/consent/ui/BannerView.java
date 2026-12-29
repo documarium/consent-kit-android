@@ -71,7 +71,7 @@ public final class BannerView {
         TextView paragraph = Paragraph.view(context, ui, words);
         paragraph.setTag("words");
         card.add(paragraph, 0, 0);
-        card.add(row, (int) Look.ROW_MARGIN[0], (int) Look.ROW_MARGIN[2]);
+        card.addChoices(row, (int) Look.ROW_MARGIN[0], (int) Look.ROW_MARGIN[2]);
         CardHost host = new CardHost(context, ui, card, m.middle);
         host.fadeIn(card);
         return host;
