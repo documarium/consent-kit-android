@@ -51,6 +51,8 @@ public final class EngineTest {
         int postStatus = 204;
         /** A record holding this is answered as malformed. */
         String refuses;
+        /** Records sent under this key are answered as not found. */
+        String gone;
         int ids;
         final List<String> gets = new ArrayList<>();
         final List<String> posts = new ArrayList<>();
@@ -86,7 +88,8 @@ public final class EngineTest {
         @Override public void post(String path, String json, Engine.Response r) {
             paths.add(path);
             posts.add(json);
-            int status = refuses != null && json.contains(refuses) ? 400 : postStatus;
+            int status = gone != null && path.endsWith(gone) ? 404
+                    : refuses != null && json.contains(refuses) ? 400 : postStatus;
             reply(() -> r.done(online ? status : 0, null));
         }
 
@@ -557,6 +560,41 @@ public final class EngineTest {
         phone.online = false;
         other.start();
         assertTrue(allowed(other).isEmpty());
+    }
+
+    @Test
+    public void anOldKeyOurAddressDoesNotKnow_holdsUpNothing_andItsRecordIsKept() {
+        Phone phone = new Phone();
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.showIfNeeded(s);
+        phone.online = false;
+        press(e, s, "reject_all");
+
+        // The app now has a new key, and the old one is turned off.
+        phone.online = true;
+        phone.gone = KEY;
+        Engine other = new Engine(phone, PARITY, WORDS, "zzzz0000zzzz0000", "0.1.1",
+                "p".repeat(64), "android");
+        other.start();
+        Screen second = new Screen();
+        other.showIfNeeded(second);
+        phone.paths.clear();
+        press(other, second, "accept_all");
+        assertEquals("/a/zzzz0000zzzz0000", phone.paths.get(phone.paths.size() - 1));
+        assertEquals(1, other.waitingRecords());
+
+        // Not asked again today; asked the next day; sent once the old key works again.
+        phone.paths.clear();
+        other.foreground();
+        assertFalse(phone.paths.contains("/a/" + KEY));
+        phone.now += 24 * 60 * 60_000L;
+        other.foreground();
+        assertEquals(1, Collections.frequency(phone.paths, "/a/" + KEY));
+        phone.gone = null;
+        phone.now += 24 * 60 * 60_000L;
+        other.foreground();
+        assertEquals(0, other.waitingRecords());
     }
 
     @Test

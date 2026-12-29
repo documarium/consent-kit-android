@@ -104,7 +104,8 @@ public final class Engine {
     private boolean asking;
     /** After a failed ask, nothing asks again before this. */
     private long askAfter;
-    private boolean sending;
+    /** The record being sent, if one is. */
+    private JSONObject inFlight;
     private int sendRetries;
     /** Only the newest timer for sending does anything. */
     private int sendTimer;
@@ -464,22 +465,48 @@ public final class Engine {
     private void enqueue(JSONObject item) {
         queue.add(item);
         // The newest is never dropped, nor is the one being sent.
-        for (int i = sending ? 1 : 0; queue.size() > QUEUE_MAX && i < queue.size() - 1; ) {
-            if (droppable(queue.get(i))) queue.remove(i);
+        for (int i = 0; queue.size() > QUEUE_MAX && i < queue.size() - 1; ) {
+            if (queue.get(i) != inFlight && droppable(queue.get(i))) queue.remove(i);
             else i++;
         }
     }
 
     public void flush() {
-        if (sending || queue.isEmpty()) return;
-        sending = true;
-        JSONObject head = queue.get(0);
-        host.post("/a/" + head.optString("key"), head.optJSONObject("body").toString(),
-                (status, body) -> sent(head, status));
+        if (inFlight != null) return;
+        JSONObject item = next();
+        if (item == null) return;
+        inFlight = item;
+        host.post("/a/" + item.optString("key"), item.optJSONObject("body").toString(),
+                (status, body) -> sent(item, status));
+    }
+
+    /**
+     * The oldest record that may go now. One whose key the app no longer has, and that our address
+     * did not know, waits a day so that it holds nothing back. It is kept: that key may work again.
+     */
+    private JSONObject next() {
+        long now = host.now();
+        for (JSONObject item : queue) {
+            if (appKey.equals(item.optString("key"))
+                    || Math.abs(now - item.optLong("notFoundAt")) >= DAY_MS) {
+                return item;
+            }
+        }
+        return null;
     }
 
     private void sent(JSONObject item, int status) {
-        sending = false;
+        inFlight = null;
+        if (status == 404 && !appKey.equals(item.optString("key"))) {
+            try {
+                item.put("notFoundAt", host.now());
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+            save();
+            flush();
+            return;
+        }
         boolean arrived = status >= 200 && status < 300;
         boolean malformed = status == 400 || status == 413 || status == 415;
         if (malformed && Math.abs(host.now() - item.optLong("refusedAt")) >= DAY_MS) {
@@ -492,7 +519,7 @@ public final class Engine {
         }
         // A refused yes with a later record behind it goes now: that one stands in for it, and
         // would otherwise wait for days. A refused no is never passed.
-        boolean stoodInFor = malformed && queue.size() > 1 && droppable(item);
+        boolean stoodInFor = malformed && queue.indexOf(item) < queue.size() - 1 && droppable(item);
         if (arrived || stoodInFor || (malformed && item.optInt("refusals") >= REFUSALS_MAX)) {
             queue.remove(item);
             save();
