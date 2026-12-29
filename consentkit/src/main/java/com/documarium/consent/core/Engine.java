@@ -217,7 +217,8 @@ public final class Engine {
         choice = new Stored(id, o.choices, o.action, drawn.rule.optIn, now,
                 drawn.config.configVersion, drawn.config.purposesVersion,
                 drawn.config.reaskAcceptedVersion, o.noAds, o.noSold);
-        earlier = null;
+        // OK on a notice chooses nothing: what was refused before it still speaks.
+        if (!action.equals("notice_ok")) earlier = null;
         if (isRecorded(o)) enqueue(record(drawn, o, id, now));
         save();
         refresh(true);
@@ -561,8 +562,10 @@ public final class Engine {
             // Another app key is another banner: its settings and choices are not this one's,
             // but a no given before is still a no.
             if (!appKey.equals(o.optString("appKey"))) {
-                earlier = Stored.fromJson(o.optJSONObject("choice"));
-                if (earlier == null) earlier = Stored.fromJson(o.optJSONObject("earlier"));
+                Stored last = Stored.fromJson(o.optJSONObject("choice"));
+                Stored before = Stored.fromJson(o.optJSONObject("earlier"));
+                earlier = last == null || before != null && last.a.equals("notice_ok")
+                        ? before : last;
                 return;
             }
             choice = Stored.fromJson(o.optJSONObject("choice"));

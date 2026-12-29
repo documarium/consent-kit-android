@@ -71,10 +71,12 @@ public final class Decide {
      * Takes away what the person refused under an app key the app no longer uses, until they choose
      * again under this one. Only a no is carried, never a yes. It lasts as long as that choice
      * would have; a no to advertising or to sold measuring stays, as it does under one key.
+     * A choice saved under an opt-in rule holds "off" for a use its screen never listed too: that
+     * is carried as a no, the safer reading.
      */
     static void carry(Decision d, Rule rule, Stored earlier, long now) {
-        d.noAds = storedNo(earlier, earlier.n, Purpose.MARKETING);
-        d.noSold = storedNo(earlier, earlier.s, Purpose.ANALYTICS);
+        d.noAds |= storedNo(earlier, earlier.n, Purpose.MARKETING);
+        d.noSold |= storedNo(earlier, earlier.s, Purpose.ANALYTICS);
         Choices c = d.granted;
         if (withinConsentAge(earlier, now)) {
             for (Purpose p : Purpose.values()) {
