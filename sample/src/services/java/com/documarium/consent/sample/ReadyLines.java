@@ -38,8 +38,12 @@ final class ReadyLines {
         String own = app.getApplicationInfo().processName;
         if (Build.VERSION.SDK_INT >= 28) return own.equals(Application.getProcessName());
         ActivityManager manager = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningAppProcessInfo one : manager.getRunningAppProcesses()) {
-            if (one.pid == Process.myPid()) return own.equals(one.processName);
+        java.util.List<ActivityManager.RunningAppProcessInfo> all =
+                manager.getRunningAppProcesses();
+        if (all != null) {
+            for (ActivityManager.RunningAppProcessInfo one : all) {
+                if (one.pid == Process.myPid()) return own.equals(one.processName);
+            }
         }
         return true;
     }

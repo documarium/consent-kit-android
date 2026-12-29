@@ -453,6 +453,31 @@ public final class ScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    public void heldSideways_whatIsBroughtIntoViewClearsTheChoices() throws Exception {
+        start("answer-eu");
+        press(banner().card(), "Privacy choices");
+        Card card = banner().card();
+        View under = card.content.findViewWithTag("switch-marketing");
+        View foot = (View) button(card, "save").getParent().getParent();
+        assertTrue("behind the choices", top(card, under) + under.getHeight() > top(card, foot));
+
+        under.requestRectangleOnScreen(
+                new android.graphics.Rect(0, 0, under.getWidth(), under.getHeight()), true);
+        idle();
+        assertTrue("still behind", top(card, under) + under.getHeight() <= top(card, foot));
+    }
+
+    /** Where a view is drawn, down from the card's top. */
+    private static float top(Card card, View view) {
+        float top = -card.getScrollY();
+        for (View v = view; v != card.content; v = (View) v.getParent()) {
+            top += v.getTop() + v.getTranslationY();
+        }
+        return top;
+    }
+
+    @Test
     @Config(qualifiers = "w390dp-h1600dp-xhdpi")
     public void whereEverythingFits_nothingIsHeld() throws Exception {
         start("answer-eu");
