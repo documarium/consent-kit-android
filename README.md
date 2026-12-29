@@ -77,6 +77,10 @@ The [sample app](sample/src/services) has the lines for AppsFlyer 7, Firebase, M
 with the service's own page it was read from and the date. They compile against each service's newest
 release on every build here. **Nobody has run them in a customer's app.**
 
+Take out the lines that start these services in your app today, or they run before the answer. Your
+own calls to them have to wait for the same yes: Meta's SDK throws until `MetaLines` has started it.
+`ReadyLines` does nothing outside your app's main process, where Firebase is not set up.
+
 AppsFlyer's own manifest turns Android's backup on. If your app has it off, keep it off with
 `android:allowBackup="false" tools:replace="android:allowBackup"`, as the sample does.
 
