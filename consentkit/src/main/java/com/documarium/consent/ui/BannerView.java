@@ -58,6 +58,7 @@ public final class BannerView {
                 case "title, for a screen reader only":
                 case "what runs without a question":
                 case "the question":
+                case "how many companies would receive data":
                 case "the withdrawal sentence, the settings link inside it":
                 case "the notice":
                 case "that information may be sold":

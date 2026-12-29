@@ -127,13 +127,28 @@ public final class Words {
         };
     }
 
-    /** The first screen's words before its settings link ({@code [0]}) and after it. */
-    public String[] firstWords(String name, String running, String asking) {
+    /**
+     * How many companies would receive personal data, and that it may leave the European Economic
+     * Area where one of them may process it there. Empty where the banner lists no company.
+     */
+    public String receivesWords(Config.Recipients r) {
+        if (r == null || r.names.isEmpty()) return "";
+        String text = t("text.receives", "count", String.valueOf(r.count));
+        return r.abroad == null ? text : text + " " + t("text.receives.abroad");
+    }
+
+    /**
+     * The first screen's words before its settings link ({@code [0]}) and after it.
+     *
+     * @param receives {@link #receivesWords}, where it is said; else empty
+     */
+    public String[] firstWords(String name, String running, String asking, String receives) {
         String question = t(running == null ? "text" : "text.more", "purposes", asking);
         String before = running == null
                 ? "" : t("notice.text", "name", name, "purposes", running) + " ";
         String[] withdraw = splitAt("text.withdraw", "button");
-        return new String[] {before + question + " " + withdraw[0], withdraw[1]};
+        String said = receives.isEmpty() ? "" : receives + " ";
+        return new String[] {before + question + " " + said + withdraw[0], withdraw[1]};
     }
 
     /** The notice's sentence, and that information may be sold where it may. */

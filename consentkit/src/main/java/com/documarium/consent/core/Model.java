@@ -11,6 +11,10 @@ public final class Model {
     /** The settings a screen was drawn with, which its record names. */
     public static final class Drawn {
         public Rule rule;
+        /** The answer says that data processed elsewhere is to be said. */
+        public boolean elsewhere;
+        /** How many days a choice made under an opt-in rule is kept here. */
+        public int optInDays = Decide.CONSENT_OPT_IN_DAYS;
         /** {@code answer}, or {@code default} when we had none. */
         public String ruleFrom;
         public Config config;
@@ -80,6 +84,8 @@ public final class Model {
         public String close;
         public String intro;
         public String doNotSell;
+        /** The right Do Not Sell or Share is for, said above it. */
+        public String doNotSellRight;
         public String limitText;
         public Link limit;
         public List<PurposeRow> purposes = new ArrayList<>();

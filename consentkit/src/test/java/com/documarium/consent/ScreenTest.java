@@ -346,9 +346,12 @@ public final class ScreenTest {
         assertEquals("first", card.getTag());
         assertEquals(java.util.Arrays.asList(
                 "title, for a screen reader only#title", "the question#text.more | text",
+                "how many companies would receive data#text.receives",
                 "the withdrawal sentence, the settings link inside it#text.withdraw",
                 "the policy link, a sentence#policy", "button#rejectAll", "button#acceptAll"),
                 host.card().drawn);
+        String said = words(card).getText().toString().replace('\u00a0', ' ');
+        assertTrue(said, said.contains("Companies that would receive personal data: "));
         assertFairButtons(card);
         assertNoMaker(card);
         // The full width less the margins on a phone, at the foot.

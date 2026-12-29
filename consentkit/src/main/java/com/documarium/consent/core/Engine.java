@@ -249,6 +249,8 @@ public final class Engine {
     private Model.Drawn drawn(Settings s) {
         Model.Drawn d = new Model.Drawn();
         d.config = s.config;
+        d.elsewhere = s.elsewhere;
+        d.optInDays = s.optInDays;
         if (s.status.equals("test")) {
             d.rule = s.testRule != null ? s.testRule : parity.strictRule;
             d.ruleFrom = s.rule == null ? "default" : "answer";
@@ -296,8 +298,10 @@ public final class Engine {
     private Decide.Decision decide(Model.Drawn d) {
         Config c = d.config;
         Decide.Decision decision = Decide.decide(d.rule, c.purposes, c.purposesVersion,
-                c.reaskAcceptedVersion, c.measuringSold, choice, host.now(), false);
-        if (earlier != null) Decide.carry(decision, d.rule, earlier, host.now());
+                c.reaskAcceptedVersion, c.measuringSold, choice, host.now(), false, d.optInDays);
+        if (earlier != null) {
+            Decide.carry(decision, d.rule, earlier, host.now(), d.optInDays);
+        }
         return decision;
     }
 

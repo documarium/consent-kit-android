@@ -78,6 +78,10 @@ public final class WindowView {
                     card.add(tagged(body(context, ui, m.intro), "intro"),
                             0, (int) Look.INTRO_GAP);
                     break;
+                case "the right Do Not Sell or Share is for":
+                    card.add(tagged(small(context, ui, m.doNotSellRight), "do-not-sell-right"),
+                            (int) Look.PARAGRAPH_GAP, 0);
+                    break;
                 case "Do Not Sell or Share, across the window": {
                     Button wide = Buttons.choice(context, ui, m.doNotSell, "do-not-sell-now");
                     wide.setOnClickListener(v -> press.choose(m.drawn, "custom",
@@ -114,6 +118,7 @@ public final class WindowView {
                     break;
                 }
                 case "where they may be":
+                case "that data may be processed in other countries":
                     break; // The end of the companies' sentence.
                 case "button": {
                     Model.Action a = m.buttons.get(button++);

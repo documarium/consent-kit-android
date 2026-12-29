@@ -17,6 +17,7 @@ final class Builder {
         i.measuringSold = d.config.measuringSold;
         i.recipients = d.config.recipients == null ? 0 : d.config.recipients.names.size();
         i.abroad = d.config.recipients == null ? null : d.config.recipients.abroad;
+        i.elsewhere = d.elsewhere;
         return i;
     }
 
@@ -48,7 +49,8 @@ final class Builder {
             List<Purpose> running = Words.runningUnasked(c.purposes, d.rule);
             String[] first = w.firstWords(c.name,
                     running.isEmpty() ? null : w.purposeList(running, c.scripts),
-                    w.purposeList(decision.asking, c.scripts));
+                    w.purposeList(decision.asking, c.scripts),
+                    "eu".equals(d.rule.texts) ? w.receivesWords(c.recipients) : "");
             b.lead = first[0];
             b.end = first[1];
             b.settings = w.settings(d.rule.usLinks, c.ownReopenLink);
@@ -79,6 +81,7 @@ final class Builder {
                 + w.t("choices.change", "button", m.title);
         if (d.rule.usLinks) {
             m.doNotSell = w.t("doNotSell");
+            m.doNotSellRight = w.t("doNotSell.right");
             String url = Links.safe(c.limitUrl);
             if (url != null) {
                 m.limitText = w.t("limit.yes");
@@ -111,10 +114,15 @@ final class Builder {
                 String link = i < r.links.size() ? Links.safe(r.links.get(i)) : null;
                 m.recipients.add(new Model.Link(r.names.get(i), link));
             }
-            String abroad = "eu".equals(d.rule.texts) && r.abroad != null
-                    ? " " + w.t(r.abroad.equals("us")
-                            ? "recipients.abroad.us" : "recipients.abroad")
-                    : "";
+            String abroad = "";
+            if ("eu".equals(d.rule.texts) && r.abroad != null) {
+                abroad = " " + w.t(r.abroad.equals("us")
+                        ? "recipients.abroad.us" : "recipients.abroad");
+            } else if (d.elsewhere) {
+                // A company that keeps the data in Europe keeps it in another country too.
+                abroad = " " + w.t("us".equals(r.abroad)
+                        ? "recipients.elsewhere.us" : "recipients.elsewhere");
+            }
             m.recipientsAfter = (r.count > r.names.size() ? " …" : "") + around[1] + abroad;
         }
         m.buttons = buttons(parity, "choices", w);

@@ -13,6 +13,9 @@ public final class Settings {
     public Rule rule;
     public Rule testRule;
     public boolean middle;
+    public boolean elsewhere;
+    /** How long a choice made under an opt-in rule is kept here, where the answer says. */
+    public int optInDays = Decide.CONSENT_OPT_IN_DAYS;
     /** Words the text carried: by language, each {@code {hash, strings}}. */
     public JSONObject words = new JSONObject();
 
@@ -46,6 +49,11 @@ public final class Settings {
             }
             s.testRule = Rule.fromJson(o.optJSONObject("testRule"));
             s.middle = o.optBoolean("middle", false);
+            s.elsewhere = o.optBoolean("elsewhere", false);
+            Object days = o.opt("days");
+            if (days instanceof Number && ((Number) days).doubleValue() >= 1) {
+                s.optInDays = ((Number) days).intValue();
+            }
             addWords(s.words, o.optJSONObject("words"));
             JSONObject many = o.optJSONObject("wordsByLanguage");
             if (many != null) {
