@@ -11,6 +11,7 @@ import android.app.Dialog;
 import android.os.Looper;
 import android.text.Spanned;
 import android.text.style.ClickableSpan;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -19,6 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import com.documarium.consent.core.Model;
 import com.documarium.consent.ui.BannerView;
+import com.documarium.consent.ui.Card;
 import com.documarium.consent.ui.CardHost;
 import com.documarium.consent.ui.Look;
 import java.io.File;
@@ -429,6 +431,94 @@ public final class ScreenTest {
         assertEquals(android.text.Layout.DIR_RIGHT_TO_LEFT,
                 words.getLayout().getParagraphDirection(0));
         assertFairButtons(host.card());
+    }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    public void heldSideways_theChoicesStayInView() throws Exception {
+        start("answer-eu");
+        press(banner().card(), "Privacy choices");
+        Card card = banner().card();
+        assertTrue("more card than screen", card.content.getHeight() > card.getHeight());
+        assertButtonsInView(card);
+        View foot = (View) button(card, "save").getParent().getParent();
+        assertTrue(foot.getTranslationY() < 0);
+        // It takes the touch that lands on it: nothing behind it is pressed.
+        assertTrue(foot.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1, 1, 0)));
+
+        card.scrollTo(0, card.content.getHeight() - card.getHeight());
+        assertEquals("in its own place again", 0f, foot.getTranslationY(), 0f);
+        assertFalse(foot.onTouchEvent(
+                MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 1, 1, 0)));
+    }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    public void heldSideways_whatIsBroughtIntoViewClearsTheChoices() throws Exception {
+        start("answer-eu");
+        press(banner().card(), "Privacy choices");
+        Card card = banner().card();
+        View under = card.content.findViewWithTag("switch-marketing");
+        View foot = (View) button(card, "save").getParent().getParent();
+        assertTrue("behind the choices", top(card, under) + under.getHeight() > top(card, foot));
+
+        under.requestRectangleOnScreen(
+                new android.graphics.Rect(0, 0, under.getWidth(), under.getHeight()), true);
+        idle();
+        assertTrue("still behind", top(card, under) + under.getHeight() <= top(card, foot));
+    }
+
+    /** Where a view is drawn, down from the card's top. */
+    private static float top(Card card, View view) {
+        float top = -card.getScrollY();
+        for (View v = view; v != card.content; v = (View) v.getParent()) {
+            top += v.getTop() + v.getTranslationY();
+        }
+        return top;
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1600dp-xhdpi")
+    public void whereEverythingFits_nothingIsHeld() throws Exception {
+        start("answer-eu");
+        press(banner().card(), "Privacy choices");
+        Card card = banner().card();
+        View foot = (View) button(card, "save").getParent().getParent();
+        assertEquals(0f, foot.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h480dp-xhdpi")
+    public void atTheLargestTextOnAShortScreen_theFirstScreenKeepsItsButtonsInView()
+            throws Exception {
+        RuntimeEnvironment.setFontScale(2.0f);
+        start("answer-eu");
+        assertButtonsInView(banner().card());
+    }
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h240dp-xhdpi")
+    public void buttonsTooTallToHold_scrollWithTheWords() throws Exception {
+        RuntimeEnvironment.setFontScale(2.0f);
+        start("answer-eu");
+        Card card = banner().card();
+        View foot = (View) button(card, "accept_all").getParent().getParent();
+        assertTrue(foot.getHeight() > card.getHeight() * 0.6f);
+        assertEquals(0f, foot.getTranslationY(), 0f);
+    }
+
+    /** Every choice is wholly inside the card as it stands, without a scroll. */
+    private static void assertButtonsInView(Card card) {
+        for (String tag : new String[] {"reject_all", "accept_all"}) {
+            Button b = button(card, tag);
+            float top = -card.getScrollY();
+            for (View v = b; v != card.content; v = (View) v.getParent()) {
+                top += v.getTop() + v.getTranslationY();
+            }
+            assertTrue(tag + " above the card", top >= 0);
+            assertTrue(tag + " below the card: " + (top + b.getHeight()) + " of "
+                    + card.getHeight(), top + b.getHeight() <= card.getHeight());
+        }
     }
 
     @Test

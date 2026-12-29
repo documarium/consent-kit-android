@@ -1,14 +1,22 @@
 package com.documarium.consent.ui;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The card itself: it scrolls rather than leave the screen. */
+/**
+ * The card itself: it scrolls rather than leave the screen. Where there is more card than screen,
+ * the choices stay at its foot and the words scroll behind them.
+ */
 @android.annotation.SuppressLint("ViewConstructor") // Built in code only.
 public final class Card extends ScrollView {
     public final LinearLayout content;
@@ -17,6 +25,12 @@ public final class Card extends ScrollView {
     private final Ui ui;
     private final boolean choices;
     private Boolean narrow;
+    private Foot foot;
+    /**
+     * The most of the card the choices may keep for themselves. Taller than this, as at the largest
+     * text on a phone held sideways, they would hide what they are about: they scroll with it.
+     */
+    private static final float FOOT_MOST = 0.6f;
 
     Card(Context context, Ui ui, boolean choices) {
         super(context);
@@ -33,6 +47,8 @@ public final class Card extends ScrollView {
         setElevation(ui.dpf(Look.CARD_SHADOW_ELEVATION));
         setClipToOutline(true);
         setScrollBarStyle(SCROLLBARS_INSIDE_OVERLAY);
+        // A card with more below says so without being touched.
+        setScrollbarFadingEnabled(false);
         setNarrow(true);
     }
 
@@ -64,5 +80,88 @@ public final class Card extends ScrollView {
         p.topMargin = ui.dp(topMarginDp);
         p.bottomMargin = ui.dp(bottomMarginDp);
         content.addView(view, p);
+    }
+
+    /** The row of choices, with these margins around it. */
+    void addChoices(View row, int topMarginDp, int bottomMarginDp) {
+        foot = new Foot(getContext());
+        int air = ui.dp(Look.ROW_GAP);
+        foot.setPadding(0, air, 0, air);
+        foot.addView(row, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        // The air is the foot's own, so that nothing moves where the choices need not stay.
+        p.topMargin = ui.dp(topMarginDp) - air;
+        p.bottomMargin = ui.dp(bottomMarginDp) - air;
+        content.addView(foot, p);
+    }
+
+    private boolean keepsFoot() {
+        return foot != null && foot.getHeight() <= getHeight() * FOOT_MOST;
+    }
+
+    /** Holds the choices at the card's foot while their own place is below it. */
+    private void placeFoot() {
+        if (foot == null) return;
+        int below = foot.getBottom() - (getScrollY() + getHeight());
+        float move = keepsFoot() && below > 0 ? -below : 0;
+        foot.setTranslationY(move);
+        foot.hold(move < 0);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        placeFoot();
+    }
+
+    @Override
+    protected void onScrollChanged(int x, int y, int oldX, int oldY) {
+        super.onScrollChanged(x, y, oldX, oldY);
+        placeFoot();
+    }
+
+    /** What is brought into view, by a screen reader or a keyboard, clears the held choices too. */
+    @Override
+    protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
+        if (keepsFoot() && rect.bottom <= foot.getTop()) {
+            rect = new Rect(rect.left, rect.top, rect.right, rect.bottom + foot.getHeight());
+        }
+        return super.computeScrollDeltaToGetChildRectOnScreen(rect);
+    }
+
+    /** The choices' place. While held, it is solid and takes the touches that land on it. */
+    private final class Foot extends FrameLayout {
+        private final Paint paint = new Paint();
+        private boolean held;
+
+        Foot(Context context) {
+            super(context);
+        }
+
+        void hold(boolean value) {
+            if (held == value) return;
+            held = value;
+            setWillNotDraw(!value);
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!held) return;
+            paint.setColor(ui.ground());
+            canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
+            // A line above, and the card's edge below, which this now covers.
+            paint.setColor(ui.edge());
+            canvas.drawRect(0, 0, getWidth(), ui.dp(1), paint);
+            canvas.drawRect(0, getHeight() - ui.dp(1), getWidth(), getHeight(), paint);
+        }
+
+        @Override
+        @android.annotation.SuppressLint("ClickableViewAccessibility") // It has no click.
+        public boolean onTouchEvent(MotionEvent event) {
+            return held;
+        }
     }
 }

@@ -3,6 +3,8 @@
   Nothing starts by itself: each service waits for ConsentKit to say yes.
   The release build refuses to be put together while Firebase Analytics, Crashlytics, Meta or
   Sentry still starts by itself. It does not check the google_analytics lines, so keep them.
+  google_analytics_adid_collection_enabled keeps Android's advertising ID off even after a yes:
+  leave that one line out if your app links Google Ads and needs the ID.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">

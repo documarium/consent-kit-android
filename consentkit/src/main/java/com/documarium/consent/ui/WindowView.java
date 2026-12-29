@@ -131,7 +131,7 @@ public final class WindowView {
                     });
                     row.addView(b);
                     if (!rowAdded) {
-                        card.add(row, (int) Look.CHOICES_ROW_MARGIN[0],
+                        card.addChoices(row, (int) Look.CHOICES_ROW_MARGIN[0],
                                 (int) Look.CHOICES_ROW_MARGIN[2]);
                         rowAdded = true;
                     }

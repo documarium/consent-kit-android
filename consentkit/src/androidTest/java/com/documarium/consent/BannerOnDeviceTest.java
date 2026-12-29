@@ -17,6 +17,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -80,6 +82,23 @@ public final class BannerOnDeviceTest {
         shell("settings put system font_scale 1.0");
         shell("cmd uimode night no");
         InstrumentationRegistry.getInstrumentation().runOnMainSync(ConsentKit::reset);
+    }
+
+    /** Holds the app's screen sideways and waits until it is. Turning the simulated phone itself
+     *  did nothing on Android 15. */
+    private static void sideways(ActivityScenario<HostActivity> scenario) {
+        scenario.onActivity(activity ->
+                activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+        long until = SystemClock.uptimeMillis() + APPEARS_MS;
+        boolean[] wide = new boolean[1];
+        while (!wide[0]) {
+            assertTrue("the screen never turned", SystemClock.uptimeMillis() < until);
+            SystemClock.sleep(100);
+            scenario.onActivity(activity -> wide[0] = activity.getResources().getConfiguration()
+                    .orientation == Configuration.ORIENTATION_LANDSCAPE);
+        }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        SystemClock.sleep(600);
     }
 
     private static void shell(String command) throws Exception {
@@ -291,6 +310,44 @@ public final class BannerOnDeviceTest {
             onView(withText("Accept all")).check(matches(isCompletelyDisplayed()));
             s.onActivity(ConsentKit::openChoices);
             picture("choices-dark-largest");
+        }
+    }
+
+    /** Sideways there is more card than screen: the three choices stay at its foot. */
+    @Test
+    public void heldSideways_theChoicesStayInView() throws Exception {
+        keep("answer-eu");
+        try (ActivityScenario<HostActivity> s = ActivityScenario.launch(HostActivity.class)) {
+            sideways(s);
+            show(s);
+            picture("first-sideways");
+            s.onActivity(ConsentKit::openChoices);
+            picture("choices-sideways");
+            for (String words : new String[] {"Reject all", "Accept all"}) {
+                onView(withText(words)).inRoot(isDialog()).check(matches(isCompletelyDisplayed()));
+            }
+            onView(withTagValue(is((Object) "save"))).inRoot(isDialog())
+                    .check(matches(isCompletelyDisplayed()));
+            onView(withTagValue(is((Object) "consent-id"))).inRoot(isDialog())
+                    .check(doesNotExist());
+            onView(withTagValue(is((Object) "policy"))).inRoot(isDialog()).perform(scrollTo());
+            picture("choices-sideways-end");
+        }
+    }
+
+    @Test
+    public void heldSideways_atTheLargestText() throws Exception {
+        shell("settings put system font_scale 2.0");
+        keep("answer-eu");
+        try (ActivityScenario<HostActivity> s = ActivityScenario.launch(HostActivity.class)) {
+            sideways(s);
+            show(s);
+            picture("first-sideways-largest");
+            s.onActivity(ConsentKit::openChoices);
+            picture("choices-sideways-largest");
+            onView(withTagValue(is((Object) "save"))).inRoot(isDialog()).perform(scrollTo())
+                    .check(matches(isCompletelyDisplayed()));
+            picture("choices-sideways-largest-buttons");
         }
     }
 
