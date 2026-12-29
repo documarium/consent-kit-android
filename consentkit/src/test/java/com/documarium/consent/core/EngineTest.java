@@ -597,6 +597,126 @@ public final class EngineTest {
         assertEquals(0, other.waitingRecords());
     }
 
+    /** A choice made under the first key, then the app as it opens with another one. */
+    private static Engine otherKey(Phone phone, String key) {
+        Engine e = new Engine(phone, PARITY, WORDS, key, "0.1.2", "p".repeat(64), "android");
+        e.start();
+        return e;
+    }
+
+    @Test
+    public void aNewAppKeyKeepsEarlierRefusals_andNeverAYes() {
+        Phone phone = new Phone();
+        phone.answer = answer("answer-us");
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "reject_all", null, null);
+        assertEquals(Collections.emptySet(), allowed(e));
+
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        assertEquals(Collections.emptySet(), allowed(other));
+        // Still so on the next launch, and under a third key.
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "yyyy0000yyyy0000")));
+
+        // A new choice speaks for itself.
+        Screen second = new Screen();
+        other = otherKey(phone, "zzzz0000zzzz0000");
+        other.openChoices(second);
+        other.choose(second.windows.get(0).drawn, "accept_all", null, null);
+        assertEquals(EnumSet.allOf(Purpose.class), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+    }
+
+    @Test
+    public void aCarriedRefusalLastsAsLongAsTheChoiceWould_butANoToAdvertisingStays() {
+        Phone phone = new Phone();
+        phone.answer = answer("answer-us");
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "reject_all", null, null);
+        phone.now += 400L * 24 * 60 * 60_000;
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        assertFalse(other.isAllowed(Purpose.MARKETING));
+        assertTrue(other.isAllowed(Purpose.ANALYTICS));
+    }
+
+    @Test
+    public void aNewAppKeyDoesNotCarryAYesWhereAYesIsNeeded() {
+        Phone phone = new Phone();
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.showIfNeeded(s);
+        press(e, s, "accept_all");
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+    }
+
+    /** Canada's rule: it asks before advertising and only tells about the rest. */
+    private static String underCanadasRule(String answer) {
+        return with(answer, "rule", json("{\"id\":\"ca-notice\",\"model\":\"opt-in\","
+                + "\"perPurpose\":{\"functional\":\"notice\",\"analytics\":\"notice\","
+                + "\"marketing\":\"ask\"},\"gpc\":false,\"usLinks\":false,\"texts\":\"ca\"}"));
+    }
+
+    @Test
+    public void okOnANoticeUnderANewKeyKeepsWhatWasRefused() {
+        Phone phone = new Phone();
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.showIfNeeded(s);
+        press(e, s, "reject_all");
+
+        phone.answer = answer("answer-us");
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        Screen notice = new Screen();
+        other.showIfNeeded(notice);
+        assertEquals("notice", notice.last().kind);
+        press(other, notice, "notice_ok");
+        assertEquals(Collections.emptySet(), allowed(other));
+
+        // The rule moves to one that only tells about measuring: the no still holds.
+        phone.answer = underCanadasRule(answer("answer-us"));
+        phone.now += 25 * HOUR;
+        other.foreground();
+        assertEquals(Collections.emptySet(), allowed(other));
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "yyyy0000yyyy0000")));
+    }
+
+    @Test
+    public void okOnANoticeUnderOneNewKeyDoesNotLoseTheNoForTheNext() {
+        Phone phone = new Phone();
+        phone.answer = underCanadasRule(with(answer("answer-us"), "config.purposes",
+                new org.json.JSONArray().put("analytics")));
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "reject_all", null, null);
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        Screen notice = new Screen();
+        other.showIfNeeded(notice);
+        press(other, notice, "notice_ok");
+        assertEquals(Collections.emptySet(), allowed(other));
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "yyyy0000yyyy0000")));
+    }
+
+    @Test
+    public void aSavedSwitchIsCarriedByItself() {
+        Phone phone = new Phone();
+        phone.answer = answer("answer-us");
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "custom", e.granted().with(Purpose.MARKETING, false),
+                null);
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        assertFalse(other.isAllowed(Purpose.MARKETING));
+        assertTrue(other.isAllowed(Purpose.ANALYTICS));
+        // The choices window shows it off.
+        assertFalse(other.granted().get(Purpose.MARKETING));
+        assertTrue(other.granted().get(Purpose.ANALYTICS));
+    }
+
     @Test
     public void theConsentIdStaysAndIsShownOnlyOnceThereIsOne() {
         Phone phone = new Phone();

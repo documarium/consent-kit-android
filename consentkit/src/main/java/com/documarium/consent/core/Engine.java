@@ -92,6 +92,8 @@ public final class Engine {
 
     // The stored state.
     private Stored choice;
+    /** The choice made under an app key used before, kept only for what it refused. */
+    private Stored earlier;
     private String answer;
     private long answerAt;
     private int highestConfigVersion;
@@ -215,6 +217,8 @@ public final class Engine {
         choice = new Stored(id, o.choices, o.action, drawn.rule.optIn, now,
                 drawn.config.configVersion, drawn.config.purposesVersion,
                 drawn.config.reaskAcceptedVersion, o.noAds, o.noSold);
+        // OK on a notice chooses nothing: what was refused before it still speaks.
+        if (!action.equals("notice_ok")) earlier = null;
         if (isRecorded(o)) enqueue(record(drawn, o, id, now));
         save();
         refresh(true);
@@ -291,8 +295,10 @@ public final class Engine {
 
     private Decide.Decision decide(Model.Drawn d) {
         Config c = d.config;
-        return Decide.decide(d.rule, c.purposes, c.purposesVersion, c.reaskAcceptedVersion,
-                c.measuringSold, choice, host.now(), false);
+        Decide.Decision decision = Decide.decide(d.rule, c.purposes, c.purposesVersion,
+                c.reaskAcceptedVersion, c.measuringSold, choice, host.now(), false);
+        if (earlier != null) Decide.carry(decision, d.rule, earlier, host.now());
+        return decision;
     }
 
     /** Works out what is allowed and tells the listeners when it changed, or when told to. */
@@ -553,9 +559,17 @@ public final class Engine {
                 JSONObject item = q.optJSONObject(i);
                 if (item != null && item.optJSONObject("body") != null) queue.add(item);
             }
-            // Another app key is another banner: its settings and choices are not this one's.
-            if (!appKey.equals(o.optString("appKey"))) return;
+            // Another app key is another banner: its settings and choices are not this one's,
+            // but a no given before is still a no.
+            if (!appKey.equals(o.optString("appKey"))) {
+                Stored last = Stored.fromJson(o.optJSONObject("choice"));
+                Stored before = Stored.fromJson(o.optJSONObject("earlier"));
+                earlier = last == null || before != null && last.a.equals("notice_ok")
+                        ? before : last;
+                return;
+            }
             choice = Stored.fromJson(o.optJSONObject("choice"));
+            earlier = Stored.fromJson(o.optJSONObject("earlier"));
             answer = o.has("answer") ? o.optString("answer") : null;
             answerAt = o.optLong("answerAt");
             highestConfigVersion = o.optInt("highestConfigVersion");
@@ -575,6 +589,7 @@ public final class Engine {
             o.put("appKey", appKey);
             o.put("kit", kitVersion);
             if (choice != null) o.put("choice", choice.toJson());
+            if (earlier != null) o.put("earlier", earlier.toJson());
             if (answer != null) o.put("answer", answer);
             o.put("answerAt", answerAt);
             o.put("highestConfigVersion", highestConfigVersion);
