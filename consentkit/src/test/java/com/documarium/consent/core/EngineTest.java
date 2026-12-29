@@ -597,6 +597,61 @@ public final class EngineTest {
         assertEquals(0, other.waitingRecords());
     }
 
+    /** A choice made under the first key, then the app as it opens with another one. */
+    private static Engine otherKey(Phone phone, String key) {
+        Engine e = new Engine(phone, PARITY, WORDS, key, "0.1.2", "p".repeat(64), "android");
+        e.start();
+        return e;
+    }
+
+    @Test
+    public void aNewAppKeyKeepsEarlierRefusals_andNeverAYes() {
+        Phone phone = new Phone();
+        phone.answer = answer("answer-us");
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "reject_all", null, null);
+        assertEquals(Collections.emptySet(), allowed(e));
+
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        assertEquals(Collections.emptySet(), allowed(other));
+        // Still so on the next launch, and under a third key.
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "yyyy0000yyyy0000")));
+
+        // A new choice speaks for itself.
+        Screen second = new Screen();
+        other = otherKey(phone, "zzzz0000zzzz0000");
+        other.openChoices(second);
+        other.choose(second.windows.get(0).drawn, "accept_all", null, null);
+        assertEquals(EnumSet.allOf(Purpose.class), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+    }
+
+    @Test
+    public void aCarriedRefusalLastsAsLongAsTheChoiceWould_butANoToAdvertisingStays() {
+        Phone phone = new Phone();
+        phone.answer = answer("answer-us");
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "reject_all", null, null);
+        phone.now += 400L * 24 * 60 * 60_000;
+        Engine other = otherKey(phone, "zzzz0000zzzz0000");
+        assertFalse(other.isAllowed(Purpose.MARKETING));
+        assertTrue(other.isAllowed(Purpose.ANALYTICS));
+    }
+
+    @Test
+    public void aNewAppKeyDoesNotCarryAYesWhereAYesIsNeeded() {
+        Phone phone = new Phone();
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.showIfNeeded(s);
+        press(e, s, "accept_all");
+        assertEquals(Collections.emptySet(), allowed(otherKey(phone, "zzzz0000zzzz0000")));
+    }
+
     @Test
     public void theConsentIdStaysAndIsShownOnlyOnceThereIsOne() {
         Phone phone = new Phone();

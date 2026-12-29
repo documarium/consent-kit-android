@@ -67,6 +67,38 @@ public final class Decide {
         return true;
     }
 
+    /**
+     * Takes away what the person refused under an app key the app no longer uses, until they choose
+     * again under this one. Only a no is carried, never a yes. It lasts as long as that choice
+     * would have; a no to advertising or to sold measuring stays, as it does under one key.
+     */
+    static void carry(Decision d, Rule rule, Stored earlier, long now) {
+        d.noAds = storedNo(earlier, earlier.n, Purpose.MARKETING);
+        d.noSold = storedNo(earlier, earlier.s, Purpose.ANALYTICS);
+        Choices c = d.granted;
+        if (withinConsentAge(earlier, now)) {
+            for (Purpose p : Purpose.values()) {
+                if (refused(earlier, p)) c = c.with(p, false);
+            }
+        }
+        d.granted = lessRefused(c, rule, false, d.noAds, d.sold && d.noSold);
+    }
+
+    private static boolean refused(Stored s, Purpose p) {
+        switch (s.a) {
+            case "reject_all":
+                return true;
+            case "custom":
+            case "withdraw":
+                return !s.c.get(p);
+            case "notice_ok":
+                // Under a notice, what is off was refused before; under opt-in it was never asked.
+                return !s.optInModel && !s.c.get(p);
+            default:
+                return false;
+        }
+    }
+
     /** The no a stored choice carries for a purpose, whatever its age. */
     private static boolean storedNo(Stored s, Boolean flag, Purpose p) {
         if (s == null) return false;
