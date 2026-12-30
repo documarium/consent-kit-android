@@ -605,6 +605,25 @@ public final class EngineTest {
     }
 
     @Test
+    public void aChoiceIsKeptForAsLongAsOurAnswerSays() {
+        long day = 24 * 60 * 60_000L;
+        Phone phone = new Phone();
+        phone.answer = with(answer("answer-eu"), "days", 184);
+        Engine e = started(phone);
+        Screen s = new Screen();
+        e.openChoices(s);
+        e.choose(s.windows.get(0).drawn, "accept_all", null, null);
+        long chosen = phone.now;
+
+        // With no connection, the time kept with the answer still holds.
+        phone.online = false;
+        phone.now = chosen + 183 * day;
+        assertEquals(EnumSet.of(Purpose.ANALYTICS, Purpose.MARKETING), allowed(started(phone)));
+        phone.now = chosen + 185 * day;
+        assertEquals(Collections.emptySet(), allowed(started(phone)));
+    }
+
+    @Test
     public void aNewAppKeyKeepsEarlierRefusals_andNeverAYes() {
         Phone phone = new Phone();
         phone.answer = answer("answer-us");
