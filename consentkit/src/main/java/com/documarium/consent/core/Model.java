@@ -71,6 +71,8 @@ public final class Model {
         public Purpose purpose;
         public String title;
         public String text;
+        /** What data this purpose's tools use; {@code null} where the law doesn't ask for it. */
+        public String uses;
         public String usedBy;
         public boolean checked;
     }

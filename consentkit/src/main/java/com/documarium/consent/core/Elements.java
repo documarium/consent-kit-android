@@ -48,6 +48,14 @@ public final class Elements {
                 return "eu".equals(i.rule.texts) && i.recipients > 0;
             case "data.elsewhere && config.recipients":
                 return i.elsewhere && i.recipients > 0;
+            case "saysKept(rule.id)":
+                return Words.saysKept(i.rule.id);
+            case "saysUses(rule.id, purpose)":
+                // Listed once when any declared purpose says it; drawn under each such switch.
+                for (Purpose p : i.purposes) {
+                    if (Words.saysUses(i.rule.id, p)) return true;
+                }
+                return false;
             case "rule.texts === us && (config.purposes has marketing || config.measuringSold)":
                 return Words.saysSale(i.rule.texts, i.purposes, i.measuringSold);
             default:

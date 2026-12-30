@@ -98,6 +98,10 @@ public final class WindowView {
                     card.add(tagged(small(context, ui, s), "limit"), 0, 0);
                     break;
                 }
+                case "at the end of the intro: how long a choice is kept":
+                    break; // The end of the first sentence.
+                case "under the measuring and the advertising switch: what data these tools use":
+                    break; // Drawn inside those purposes' rows.
                 case "a purpose: its name, its switch, its sentence, its scripts, the signal\u2019s lock":
                     for (Model.PurposeRow r : m.purposes) {
                         card.add(purpose(context, ui, r, switches), 0, 0);
@@ -238,6 +242,12 @@ public final class WindowView {
         p.topMargin = ui.dp(Look.PURPOSE_PADDING[0]);
         box.addView(s, p);
         box.addView(body(context, ui, r.text));
+        if (r.uses != null) {
+            TextView uses = body(context, ui, r.uses);
+            uses.setTag("uses-" + r.purpose.key());
+            uses.setPadding(0, ui.dp(Look.PARAGRAPH_GAP), 0, 0);
+            box.addView(uses);
+        }
         if (r.usedBy != null) {
             TextView used = small(context, ui, r.usedBy);
             used.setPadding(0, ui.dp(Look.SMALL_GAP), 0, 0);
