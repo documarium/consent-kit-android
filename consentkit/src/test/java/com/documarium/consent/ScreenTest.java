@@ -367,6 +367,31 @@ public final class ScreenTest {
     }
 
     @Test
+    public void theFirstScreen_neverSplitsThePolicyLink() throws Exception {
+        start("answer-eu");
+        TextView t = words(banner().card());
+        int narrowed = 0;
+        for (int width = t.getWidth(); width >= 300; width -= 7) {
+            t.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            Spanned s = (Spanned) t.getText();
+            ClickableSpan[] spans = s.getSpans(0, s.length(), ClickableSpan.class);
+            ClickableSpan policy = spans[0];
+            for (ClickableSpan span : spans) {
+                if (s.getSpanStart(span) > s.getSpanStart(policy)) policy = span;
+            }
+            int from = s.getSpanStart(policy);
+            int to = s.getSpanEnd(policy);
+            assertEquals("Read privacy policy",
+                    s.subSequence(from, to).toString().replace('\u00a0', ' '));
+            assertEquals("split at " + width,
+                    t.getLayout().getLineForOffset(from), t.getLayout().getLineForOffset(to - 1));
+            narrowed++;
+        }
+        assertTrue(narrowed > 20);
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h1200dp-xhdpi")
     public void onAWideScreen_theCardIsTheWebsitesWidth() throws Exception {
         start("answer-eu");
