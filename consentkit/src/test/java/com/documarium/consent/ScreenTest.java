@@ -354,7 +354,7 @@ public final class ScreenTest {
                 "the policy link, a sentence#policy", "button#rejectAll", "button#acceptAll"),
                 host.card().drawn);
         String said = words(card).getText().toString().replace('\u00a0', ' ');
-        assertTrue(said, said.contains("Companies that would receive personal data: "));
+        assertTrue(said, said.contains("Two companies would receive personal data."));
         assertFairButtons(card);
         assertNoMaker(card);
         // The full width less the margins on a phone, at the foot.

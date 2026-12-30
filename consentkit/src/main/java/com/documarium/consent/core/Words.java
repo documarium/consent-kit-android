@@ -150,7 +150,9 @@ public final class Words {
      */
     public String receivesWords(Config.Recipients r) {
         if (r == null || r.names.isEmpty()) return "";
-        String text = t("text.receives", "count", String.valueOf(r.count));
+        // Up to ten the number is a word, each count with a sentence of its own.
+        String text = r.count <= 10 ? t("text.receives." + r.count) : "";
+        if (text.isEmpty()) text = t("text.receives", "count", String.valueOf(r.count));
         return r.abroad == null ? text : text + " " + t("text.receives.abroad");
     }
 
