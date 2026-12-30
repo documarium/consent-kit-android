@@ -109,6 +109,12 @@ public final class Words {
         return n.isEmpty() ? "" : n.substring(n.length() - 1);
     }
 
+    /** Whether the window says these tools can identify a person or build a profile. */
+    static boolean saysProfiles(String ruleId, List<Purpose> purposes) {
+        return "ca-qc-opt-in".equals(ruleId)
+                && (purposes.contains(Purpose.ANALYTICS) || purposes.contains(Purpose.MARKETING));
+    }
+
     /** Whether a choice's six months are said in the window. */
     static boolean saysKept(String ruleId) {
         return "ca-qc-opt-in".equals(ruleId);

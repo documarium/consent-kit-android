@@ -633,6 +633,7 @@ public final class ScreenTest {
         assertTrue(uses.getText().toString().contains("the screens you open"));
         assertEquals(window.card().findViewWithTag("purpose-analytics"), uses.getParent());
         assertTrue(uses.getPaddingTop() > 0);
+        assertNull(window.card().findViewWithTag("profiles"));
         assertNotNull(window.card().findViewWithTag("uses-marketing"));
         assertFalse(((TextView) window.card().findViewWithTag("intro")).getText().toString()
                 .contains("six months"));
@@ -651,5 +652,8 @@ public final class ScreenTest {
         String intro = ((TextView) window.card().findViewWithTag("intro")).getText().toString();
         assertTrue(intro, intro.endsWith("Your choice is kept for about six months."));
         assertNull(window.card().findViewWithTag("uses-analytics"));
+        TextView profiles = window.card().findViewWithTag("profiles");
+        assertTrue(profiles.getText().toString().contains("build a profile of you"));
+        assertTrue(window.card().findViewWithTag("intro").getBottom() < profiles.getTop());
     }
 }

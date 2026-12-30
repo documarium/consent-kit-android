@@ -85,6 +85,8 @@ public final class Model {
         public String title;
         public String close;
         public String intro;
+        /** That tools can build a profile; {@code null} where the law doesn't ask for it. */
+        public String profiles;
         public String doNotSell;
         /** The right Do Not Sell or Share is for, said above it. */
         public String doNotSellRight;

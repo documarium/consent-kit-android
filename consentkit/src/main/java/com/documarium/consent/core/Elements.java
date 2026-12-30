@@ -48,6 +48,8 @@ public final class Elements {
                 return "eu".equals(i.rule.texts) && i.recipients > 0;
             case "data.elsewhere && config.recipients":
                 return i.elsewhere && i.recipients > 0;
+            case "saysProfiles(rule.id, config.purposes)":
+                return Words.saysProfiles(i.rule.id, i.purposes);
             case "saysKept(rule.id)":
                 return Words.saysKept(i.rule.id);
             case "saysUses(rule.id, purpose)":
