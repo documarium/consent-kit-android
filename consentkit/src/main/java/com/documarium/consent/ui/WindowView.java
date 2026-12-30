@@ -75,7 +75,12 @@ public final class WindowView {
                     break;
                 }
                 case "the window\u2019s first sentence":
+                    // A sentence that follows it is a paragraph's gap below, and then comes the gap.
                     card.add(tagged(body(context, ui, m.intro), "intro"),
+                            0, (int) (m.profiles == null ? Look.INTRO_GAP : Look.PARAGRAPH_GAP));
+                    break;
+                case "after the intro: that these tools can identify the visitor or build a profile":
+                    card.add(tagged(small(context, ui, m.profiles), "profiles"),
                             0, (int) Look.INTRO_GAP);
                     break;
                 case "the right Do Not Sell or Share is for":
