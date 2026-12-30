@@ -51,7 +51,8 @@ public final class Settings {
             s.middle = o.optBoolean("middle", false);
             s.elsewhere = o.optBoolean("elsewhere", false);
             Object days = o.opt("days");
-            if (days instanceof Number && ((Number) days).doubleValue() >= 1) {
+            if (days instanceof Number && ((Number) days).doubleValue() >= 1
+                    && ((Number) days).doubleValue() <= 36_500) {
                 s.optInDays = ((Number) days).intValue();
             }
             addWords(s.words, o.optJSONObject("words"));
