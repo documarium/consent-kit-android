@@ -632,6 +632,8 @@ public final class ScreenTest {
         TextView uses = window.card().findViewWithTag("uses-analytics");
         assertTrue(uses.getText().toString().contains("the screens you open"));
         assertEquals(window.card().findViewWithTag("purpose-analytics"), uses.getParent());
+        assertTrue(uses.getPaddingTop() > 0);
+        assertNotNull(window.card().findViewWithTag("uses-marketing"));
         assertFalse(((TextView) window.card().findViewWithTag("intro")).getText().toString()
                 .contains("six months"));
     }

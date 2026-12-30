@@ -242,7 +242,12 @@ public final class WindowView {
         p.topMargin = ui.dp(Look.PURPOSE_PADDING[0]);
         box.addView(s, p);
         box.addView(body(context, ui, r.text));
-        if (r.uses != null) box.addView(tagged(body(context, ui, r.uses), "uses-" + r.purpose.key()));
+        if (r.uses != null) {
+            TextView uses = body(context, ui, r.uses);
+            uses.setTag("uses-" + r.purpose.key());
+            uses.setPadding(0, ui.dp(Look.PARAGRAPH_GAP), 0, 0);
+            box.addView(uses);
+        }
         if (r.usedBy != null) {
             TextView used = small(context, ui, r.usedBy);
             used.setPadding(0, ui.dp(Look.SMALL_GAP), 0, 0);
