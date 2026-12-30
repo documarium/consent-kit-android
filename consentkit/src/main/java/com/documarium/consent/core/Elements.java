@@ -18,6 +18,8 @@ public final class Elements {
         public int recipients;
         /** {@code us}, {@code other} or {@code null}. */
         public String abroad;
+        /** The answer says that data processed elsewhere is to be said. */
+        public boolean elsewhere;
         /** An app has no privacy signal; only the shared cases set it. */
         public boolean gpc;
     }
@@ -42,6 +44,10 @@ public final class Elements {
                 return i.recipients > 0;
             case "rule.texts === eu":
                 return "eu".equals(i.rule.texts);
+            case "rule.texts === eu && config.recipients":
+                return "eu".equals(i.rule.texts) && i.recipients > 0;
+            case "data.elsewhere && config.recipients":
+                return i.elsewhere && i.recipients > 0;
             case "rule.texts === us && (config.purposes has marketing || config.measuringSold)":
                 return Words.saysSale(i.rule.texts, i.purposes, i.measuringSold);
             default:
@@ -56,6 +62,11 @@ public final class Elements {
             if (!holds(e.when, i)) continue;
             if (!e.keys.isEmpty() && e.keys.get(0).startsWith("recipients.abroad")
                     && (i.recipients == 0 || i.abroad == null)) {
+                continue;
+            }
+            // It ends the same paragraph, and only where the sentence on the EEA does not.
+            if (!e.keys.isEmpty() && e.keys.get(0).startsWith("recipients.elsewhere")
+                    && "eu".equals(i.rule.texts) && i.abroad != null) {
                 continue;
             }
             out.add(e.id());

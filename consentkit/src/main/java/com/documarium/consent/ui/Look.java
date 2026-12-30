@@ -6,9 +6,9 @@ public final class Look {
     private Look() {}
 
     /** The sha256 of the parity file, sent with each record. */
-    public static final String PARITY_HASH = "1f0c81a3ac636da0bbbdafbe34e17cb5dd79ef4a0bf811ae63db30b9b43f9a31";
+    public static final String PARITY_HASH = "a9111819b1732c5ca5c59ac6a6c4952eac312c8c6b63fea14a06618ad1913983";
     /** Whether a word or look still awaits approval; a release refuses while true. */
-    public static final boolean AWAITING_OWNER = false;
+    public static final boolean AWAITING_OWNER = true;
     public static final int MIN_TAP = 48;
 
     public static final float CARD_WIDTH = 600.0f;

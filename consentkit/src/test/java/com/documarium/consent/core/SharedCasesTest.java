@@ -54,7 +54,8 @@ public final class SharedCasesTest {
             Decide.Decision d = Decide.decide(rule, purposes(config.getJSONArray("purposes")),
                     config.getInt("purposesVersion"), config.getInt("reaskAcceptedVersion"),
                     config.optBoolean("measuringSold"), newest(c.getJSONArray("stored")),
-                    c.getLong("now"), c.getBoolean("gpc"));
+                    c.getLong("now"), c.getBoolean("gpc"),
+                    c.optInt("days", Decide.CONSENT_OPT_IN_DAYS));
             JSONObject e = c.getJSONObject("expect");
             assertEquals(name, e.getString("ask"), d.ask);
             assertChoices(name, e.getJSONObject("allowed"), d.granted);
@@ -78,7 +79,8 @@ public final class SharedCasesTest {
             List<Purpose> declared = purposes(config.getJSONArray("purposes"));
             Decide.Decision d = Decide.decide(rule, declared, config.getInt("purposesVersion"),
                     config.getInt("reaskAcceptedVersion"), config.optBoolean("measuringSold"),
-                    newest(c.getJSONArray("stored")), c.getLong("now"), false);
+                    newest(c.getJSONArray("stored")), c.getLong("now"), false,
+                    Decide.CONSENT_OPT_IN_DAYS);
             Choosing.Outcome o = Choosing.afterChoice(c.getString("action"),
                     c.has("custom") ? Choices.fromJson(c.getJSONObject("custom")) : null,
                     c.has("press") ? c.getString("press") : null, rule, declared, d.granted,
@@ -110,6 +112,7 @@ public final class SharedCasesTest {
                 input.abroad = abroad instanceof String ? (String) abroad : null;
             }
             input.gpc = c.getBoolean("gpc");
+            input.elsewhere = c.optBoolean("elsewhere");
             assertEquals(c.getString("name"), strings(c.getJSONArray("expect")),
                     Elements.shown(PARITY, c.getString("screen"), input));
         }
@@ -138,7 +141,8 @@ public final class SharedCasesTest {
             List<Purpose> running = Words.runningUnasked(declared, rule);
             String[] first = w.firstWords("Shop",
                     running.isEmpty() ? null : w.purposeList(running, scripts),
-                    w.purposeList(asking, scripts));
+                    w.purposeList(asking, scripts),
+                    "eu".equals(rule.texts) ? w.receivesWords(recipients(c)) : "");
             JSONObject e = c.getJSONObject("expect");
             for (Iterator<String> it = e.keys(); it.hasNext(); ) {
                 String key = it.next();
@@ -170,6 +174,15 @@ public final class SharedCasesTest {
                 assertEquals(name + " " + key, e.getString(key), got);
             }
         }
+    }
+
+    /** A case's companies, as a banner's settings hold them; {@code null} where it has none. */
+    private static Config.Recipients recipients(JSONObject c) throws JSONException {
+        JSONObject r = c.optJSONObject("recipients");
+        if (r == null) return null;
+        Object abroad = r.get("abroad");
+        return new Config.Recipients(strings(r.getJSONArray("names")), r.getInt("count"),
+                abroad instanceof String ? (String) abroad : null, new ArrayList<String>());
     }
 
     static Stored newest(JSONArray all) throws JSONException {

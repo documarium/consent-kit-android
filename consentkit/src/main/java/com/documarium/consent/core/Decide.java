@@ -33,13 +33,10 @@ public final class Decide {
         public String ask;
     }
 
-    static int consentDays(boolean optInModel) {
-        return optInModel ? CONSENT_OPT_IN_DAYS : CONSENT_NOTICE_DAYS;
-    }
-
-    static boolean withinConsentAge(Stored s, long now) {
+    static boolean withinConsentAge(Stored s, long now, int optInDays) {
         long age = now - s.at;
-        return age >= -DAY_MS && age <= consentDays(s.optInModel) * DAY_MS;
+        int days = s.optInModel ? optInDays : CONSENT_NOTICE_DAYS;
+        return age >= -DAY_MS && age <= days * DAY_MS;
     }
 
     static Choices ruleDefault(Rule rule) {
@@ -58,9 +55,9 @@ public final class Decide {
     }
 
     private static boolean isValid(Stored s, Rule rule, int purposesVersion,
-            int reaskAcceptedVersion, long now) {
+            int reaskAcceptedVersion, long now, int optInDays) {
         if (s.pv != purposesVersion) return false;
-        if (!withinConsentAge(s, now)) return false;
+        if (!withinConsentAge(s, now, optInDays)) return false;
         if (s.cv < reaskAcceptedVersion && acceptedAny(rule, s.c)) return false;
         // A notice or a dismissal made under a notice rule never grants in an opt-in region.
         if (rule.optIn && !s.optInModel && !EXPLICIT.contains(s.a)) return false;
@@ -74,11 +71,11 @@ public final class Decide {
      * A choice saved under an opt-in rule holds "off" for a use its screen never listed too: that
      * is carried as a no, the safer reading.
      */
-    static void carry(Decision d, Rule rule, Stored earlier, long now) {
+    static void carry(Decision d, Rule rule, Stored earlier, long now, int optInDays) {
         d.noAds |= storedNo(earlier, earlier.n, Purpose.MARKETING);
         d.noSold |= storedNo(earlier, earlier.s, Purpose.ANALYTICS);
         Choices c = d.granted;
-        if (withinConsentAge(earlier, now)) {
+        if (withinConsentAge(earlier, now, optInDays)) {
             for (Purpose p : Purpose.values()) {
                 if (refused(earlier, p)) c = c.with(p, false);
             }
@@ -119,7 +116,8 @@ public final class Decide {
     }
 
     public static Decision decide(Rule rule, List<Purpose> declared, int purposesVersion,
-            int reaskAcceptedVersion, boolean measuringSold, Stored stored, long now, boolean gpc) {
+            int reaskAcceptedVersion, boolean measuringSold, Stored stored, long now, boolean gpc,
+            int optInDays) {
         Decision d = new Decision();
         d.asking = new ArrayList<>();
         if (rule.optIn) {
@@ -129,7 +127,8 @@ public final class Decide {
         }
         d.sold = rule.gpc && measuringSold;
         d.valid = stored != null
-                && isValid(stored, rule, purposesVersion, reaskAcceptedVersion, now) ? stored : null;
+                && isValid(stored, rule, purposesVersion, reaskAcceptedVersion, now, optInDays)
+                ? stored : null;
         d.noAds = storedNo(stored, stored == null ? null : stored.n, Purpose.MARKETING);
         d.noSold = storedNo(stored, stored == null ? null : stored.s, Purpose.ANALYTICS);
         boolean noMeasuring = d.sold && (gpc || d.noSold);

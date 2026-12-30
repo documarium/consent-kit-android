@@ -221,8 +221,11 @@ public final class ScreenTest {
 
     /** A kit running with a kept answer and no connection, so nothing moves under the test. */
     private static Activity start(String answer) throws Exception {
-        String text = new String(Files.readAllBytes(
-                Paths.get("src/test/resources/" + answer + ".json")), StandardCharsets.UTF_8);
+        return startWith(new String(Files.readAllBytes(
+                Paths.get("src/test/resources/" + answer + ".json")), StandardCharsets.UTF_8));
+    }
+
+    private static Activity startWith(String text) throws Exception {
         JSONObject state = new JSONObject().put("appKey", KEY).put("kit", ConsentKit.VERSION)
                 .put("answer", text).put("answerAt", System.currentTimeMillis())
                 .put("highestConfigVersion", 7);
@@ -346,9 +349,12 @@ public final class ScreenTest {
         assertEquals("first", card.getTag());
         assertEquals(java.util.Arrays.asList(
                 "title, for a screen reader only#title", "the question#text.more | text",
+                "how many companies would receive data#text.receives",
                 "the withdrawal sentence, the settings link inside it#text.withdraw",
                 "the policy link, a sentence#policy", "button#rejectAll", "button#acceptAll"),
                 host.card().drawn);
+        String said = words(card).getText().toString().replace('\u00a0', ' ');
+        assertTrue(said, said.contains("Companies that would receive personal data: "));
         assertFairButtons(card);
         assertNoMaker(card);
         // The full width less the margins on a phone, at the foot.
@@ -588,5 +594,32 @@ public final class ScreenTest {
         assertEquals("notice", host.card().getTag());
         assertTrue(ConsentKit.isAllowed(Purpose.MARKETING));
         assertNoMaker(host.card());
+    }
+
+    @Test
+    public void theUsChoices_sayWhatDoNotSellIsFor_aboveIt() throws Exception {
+        Activity a = start("answer-us");
+        ConsentKit.openChoices(a);
+        idle();
+        CardHost window = banner();
+        TextView right = window.card().findViewWithTag("do-not-sell-right");
+        assertTrue(right.getText().toString().contains("company behind an app"));
+        View button = window.card().findViewWithTag("do-not-sell-now");
+        assertTrue(right.getBottom() <= button.getTop());
+    }
+
+    @Test
+    public void whereTheAnswerSaysSo_theCompaniesAreFollowedByOtherCountries() throws Exception {
+        String text = new String(Files.readAllBytes(
+                Paths.get("src/test/resources/answer-eu.json")), StandardCharsets.UTF_8);
+        JSONObject answer = new JSONObject(text).put("elsewhere", true);
+        answer.getJSONObject("rule").put("id", "ch-opt-in").put("texts", "default");
+        Activity a = startWith(answer.toString());
+        ConsentKit.openChoices(a);
+        idle();
+        TextView companies = banner().card().findViewWithTag("recipients");
+        String said = companies.getText().toString();
+        assertTrue(said, said.endsWith(
+                "Data may be processed in other countries, for example in the United States."));
     }
 }
