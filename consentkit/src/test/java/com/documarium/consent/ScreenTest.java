@@ -622,4 +622,32 @@ public final class ScreenTest {
         assertTrue(said, said.endsWith(
                 "Data may be processed in other countries, for example in the United States."));
     }
+
+    @Test
+    public void theEuropeanChoices_sayWhatDataToolsUse_underThoseSwitches() throws Exception {
+        Activity a = start("answer-eu");
+        ConsentKit.openChoices(a);
+        idle();
+        CardHost window = banner();
+        TextView uses = window.card().findViewWithTag("uses-analytics");
+        assertTrue(uses.getText().toString().contains("the screens you open"));
+        assertEquals(window.card().findViewWithTag("purpose-analytics"), uses.getParent());
+        assertFalse(((TextView) window.card().findViewWithTag("intro")).getText().toString()
+                .contains("six months"));
+    }
+
+    @Test
+    public void theQuebecChoices_sayHowLongAChoiceIsKept() throws Exception {
+        String text = new String(Files.readAllBytes(
+                Paths.get("src/test/resources/answer-eu.json")), StandardCharsets.UTF_8);
+        JSONObject answer = new JSONObject(text);
+        answer.getJSONObject("rule").put("id", "ca-qc-opt-in").put("texts", "ca-qc");
+        Activity a = startWith(answer.toString());
+        ConsentKit.openChoices(a);
+        idle();
+        CardHost window = banner();
+        String intro = ((TextView) window.card().findViewWithTag("intro")).getText().toString();
+        assertTrue(intro, intro.endsWith("Your choice is kept for about six months."));
+        assertNull(window.card().findViewWithTag("uses-analytics"));
+    }
 }

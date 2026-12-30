@@ -6,7 +6,7 @@ public final class Look {
     private Look() {}
 
     /** The sha256 of the parity file, sent with each record. */
-    public static final String PARITY_HASH = "a9111819b1732c5ca5c59ac6a6c4952eac312c8c6b63fea14a06618ad1913983";
+    public static final String PARITY_HASH = "9df1ea09f0c848dbacc4b268d6404f2a93072fbb6b4271e597717a32ad211a07";
     /** Whether a word or look still awaits approval; a release refuses while true. */
     public static final boolean AWAITING_OWNER = true;
     public static final int MIN_TAP = 48;

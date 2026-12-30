@@ -78,7 +78,8 @@ final class Builder {
         m.title = w.settings(d.rule.usLinks, c.ownReopenLink);
         m.close = w.t("choices.close");
         m.intro = w.t("choices.intro", "name", c.name) + " "
-                + w.t("choices.change", "button", m.title);
+                + w.t("choices.change", "button", m.title)
+                + (Words.saysKept(d.rule.id) ? " " + w.t("choices.kept") : "");
         if (d.rule.usLinks) {
             m.doNotSell = w.t("doNotSell");
             m.doNotSellRight = w.t("doNotSell.right");
@@ -97,6 +98,7 @@ final class Builder {
             row.purpose = p;
             row.title = w.t("row." + p.key() + ".title");
             row.text = w.t("row." + p.key() + ".text");
+            if (Words.saysUses(d.rule.id, p)) row.uses = w.t("row.uses");
             List<String> names = new ArrayList<>();
             for (Config.Script s : c.scripts) {
                 if (s.purpose.equals(p.key()) && !names.contains(s.name)) names.add(s.name);

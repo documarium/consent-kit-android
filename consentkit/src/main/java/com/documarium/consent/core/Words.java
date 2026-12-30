@@ -109,6 +109,17 @@ public final class Words {
         return n.isEmpty() ? "" : n.substring(n.length() - 1);
     }
 
+    /** Whether a choice's six months are said in the window. */
+    static boolean saysKept(String ruleId) {
+        return "ca-qc-opt-in".equals(ruleId);
+    }
+
+    /** Whether the data a purpose's tools use is said under its switch. */
+    static boolean saysUses(String ruleId, Purpose purpose) {
+        return "eu-opt-in".equals(ruleId)
+                && (purpose == Purpose.ANALYTICS || purpose == Purpose.MARKETING);
+    }
+
     public static boolean saysSale(String texts, List<Purpose> purposes, boolean measuringSold) {
         return "us".equals(texts) && (purposes.contains(Purpose.MARKETING) || measuringSold);
     }
