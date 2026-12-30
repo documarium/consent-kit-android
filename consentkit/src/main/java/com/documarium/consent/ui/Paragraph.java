@@ -44,6 +44,8 @@ final class Paragraph {
         private int settingsAt = -1;
         private int policyAt = -1;
         private int policyEnd = -1;
+        /** Past the full stop after the link, which stays with its last word. */
+        private int stopEnd = -1;
 
         Builder words(String words) {
             text.append(words);
@@ -76,6 +78,7 @@ final class Paragraph {
         Builder policyLink(String words, String address, Runnable press, String stop) {
             policyAt = linked(words, address, press, "\u2060" + stop);
             policyEnd = policyAt + words.length();
+            stopEnd = text.length();
             return this;
         }
     }
@@ -90,13 +93,14 @@ final class Paragraph {
             if (builder.policyAt >= 0) {
                 builder.policyAt++;
                 builder.policyEnd++;
+                builder.stopEnd++;
             }
         }
         if (builder.policyAt >= 0 && builder.settingsAt >= 0) {
             builder.text.setSpan(new PolicyGap(ui, builder.policyAt), 0, builder.text.length(),
                     Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         }
-        view.say(builder.text, builder.policyAt, builder.policyEnd);
+        view.say(builder.text, builder.policyAt, builder.policyEnd, builder.stopEnd);
         view.setMovementMethod(LinkMovementMethod.getInstance());
         view.setHighlightColor(Ui.alpha(ui.ink(), 0.16f));
         view.setLinkTextColor(ui.text());
@@ -114,16 +118,18 @@ final class Paragraph {
         private CharSequence joined;
         private int from = -1;
         private int to = -1;
+        private int stop = -1;
         private boolean whole;
 
         Whole(Context context) {
             super(context);
         }
 
-        void say(CharSequence text, int from, int to) {
+        void say(CharSequence text, int from, int to, int stop) {
             this.spaced = text;
             this.from = from;
             this.to = to;
+            this.stop = stop;
             if (from >= 0) {
                 SpannableStringBuilder bound = new SpannableStringBuilder(text);
                 for (int i = from; i < to; i++) {
@@ -139,7 +145,8 @@ final class Paragraph {
             if (from >= 0 && MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
                 int room = MeasureSpec.getSize(widthSpec)
                         - getCompoundPaddingLeft() - getCompoundPaddingRight();
-                boolean fits = Layout.getDesiredWidth(spaced, from, to, getPaint()) <= room;
+                // The full stop counts: it can't leave the link's last word.
+                boolean fits = Layout.getDesiredWidth(spaced, from, stop, getPaint()) <= room;
                 if (fits != whole) {
                     whole = fits;
                     setText(fits ? joined : spaced, BufferType.SPANNABLE);
