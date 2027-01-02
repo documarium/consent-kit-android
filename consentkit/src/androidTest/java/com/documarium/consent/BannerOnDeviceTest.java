@@ -158,7 +158,7 @@ public final class BannerOnDeviceTest {
 
     private static void picture(String name) throws Exception {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-        SystemClock.sleep(600); // The card's fade.
+        SystemClock.sleep(3000); // The card's fade.
         Bitmap b = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
         File dir = ApplicationProvider.<Context>getApplicationContext().getExternalFilesDir(null);
         try (FileOutputStream out = new FileOutputStream(new File(dir, name + ".png"))) {
