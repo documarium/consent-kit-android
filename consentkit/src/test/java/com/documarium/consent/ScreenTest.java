@@ -631,6 +631,10 @@ public final class ScreenTest {
         assertTrue(right.getText().toString().contains("company behind an app"));
         View button = window.card().findViewWithTag("do-not-sell-now");
         assertTrue(right.getBottom() <= button.getTop());
+        View limit = window.card().findViewWithTag("limit");
+        View first = window.card().findViewWithTag("purpose-analytics");
+        float density = a.getResources().getDisplayMetrics().density;
+        assertEquals(10 * density, first.getTop() - limit.getBottom(), 1);
     }
 
     @Test

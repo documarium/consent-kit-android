@@ -100,7 +100,7 @@ public final class WindowView {
                         s.append(' ');
                         link(s, m.limit.label, m.limit.url, press);
                     }
-                    card.add(tagged(small(context, ui, s), "limit"), 0, 0);
+                    card.add(tagged(small(context, ui, s), "limit"), 0, (int) Look.INTRO_GAP);
                     break;
                 }
                 case "at the end of the intro: how long a choice is kept":
