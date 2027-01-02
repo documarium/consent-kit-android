@@ -1,8 +1,8 @@
 # Privacy choices banner for Android
 
 An **early version**. It has been tested on simulated phones only: no real phone, and nobody has
-listened to it with a screen reader. Version `0.1.1` is the current one: on Android 8 the privacy
-choices window now opens at its title.
+listened to it with a screen reader. Version `0.2.0` is the current one. What is new
+in it is on the [releases page](https://github.com/documarium/consent-kit-android/releases).
 
 A native screen that asks your app's users what they allow, drawn from the settings on your Apps page
 in Documarium. Android 8 and later. No web view, no library beyond the platform, no device ID.
@@ -20,7 +20,7 @@ exclusiveContent {
 ```groovy
 // your app's build.gradle
 dependencies {
-    implementation 'com.documarium:consent:0.1.1'
+    implementation 'com.documarium:consent:0.2.0'
 }
 ```
 
