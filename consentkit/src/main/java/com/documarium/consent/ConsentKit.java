@@ -35,7 +35,7 @@ import java.util.Set;
  */
 public final class ConsentKit {
     /** This release of the kit. */
-    public static final String VERSION = "0.1.1";
+    public static final String VERSION = "0.2.0";
 
     static final String BASE = "https://consent.documarium.com";
 
