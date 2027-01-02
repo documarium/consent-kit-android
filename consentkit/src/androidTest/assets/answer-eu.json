@@ -36,7 +36,7 @@
     "v": 1,
     "key": "abc123def456",
     "status": "on",
-    "name": "Shop",
+    "name": "Juniper Coffee",
     "hosts": [
       "example.com",
       "shop.example.org"
@@ -67,9 +67,15 @@
         "google": true
       },
       {
-        "name": "Ads",
+        "name": "Meta",
         "purpose": "marketing",
         "match": "ads.example.net",
+        "google": false
+      },
+      {
+        "name": "AppsFlyer",
+        "purpose": "marketing",
+        "match": "ads2.example.net",
         "google": false
       },
       {
@@ -84,9 +90,10 @@
     "recipients": {
       "names": [
         "Google",
-        "Meta"
+        "Meta",
+        "AppsFlyer"
       ],
-      "count": 2,
+      "count": 3,
       "abroad": "us"
     }
   },
