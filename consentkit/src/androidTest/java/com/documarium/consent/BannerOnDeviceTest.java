@@ -428,6 +428,9 @@ public final class BannerOnDeviceTest {
             picture("notice");
             onView(withText(containsString("OK"))).perform(click());
             assertTrue(ConsentKit.isAllowed(Purpose.ANALYTICS));
+            s.onActivity(ConsentKit::openChoices);
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            picture("choices-us");
         }
     }
 }
